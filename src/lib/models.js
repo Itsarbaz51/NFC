@@ -1,0 +1,12 @@
+import mongoose from "mongoose";
+const { Schema, models } = mongoose;
+const social = new Schema({ title: { type: String, required: true, trim: true }, icon: { type: String, default: "Link" }, value: { type: String, required: true }, active: { type: Boolean, default: true }, order: { type: Number, default: 0 } }, { _id: true });
+const media = new Schema({ kind: { type: String, enum: ["logo", "cover", "gallery", "menu"], required: true }, url: String, key: String, mimeType: String, size: Number }, { _id: true });
+const user = new Schema({ name: { type: String, required: true, trim: true }, email: { type: String, required: true, unique: true, lowercase: true, index: true }, passwordHash: { type: String, required: true }, role: { type: String, enum: ["SUPER_ADMIN", "EMPLOYEE", "CUSTOMER"], required: true }, active: { type: Boolean, default: true }, qrLimit: { type: Number, default: 0, min: 0 }, qrUsed: { type: Number, default: 0, min: 0 }, phone: String }, { timestamps: true });
+const restaurant = new Schema({ owner: { type: Schema.Types.ObjectId, ref: "User", required: true }, businessName: { type: String, required: true, trim: true }, contactPerson: String, phone: String, loginEmail: String, socialLinks: [social], media: [media], directLink: { type: Boolean, default: false }, salePrice: Number, paymentNotes: String }, { timestamps: true });
+const qr = new Schema({ token: { type: String, required: true, unique: true, index: true }, serial: { type: String, required: true, unique: true }, status: { type: String, enum: ["AVAILABLE", "ASSIGNED", "ACTIVE", "INACTIVE", "BLOCKED"], default: "AVAILABLE", index: true }, assignedTo: { type: Schema.Types.ObjectId, ref: "User" }, restaurant: { type: Schema.Types.ObjectId, ref: "Restaurant" }, assignedAt: Date, activatedAt: Date }, { timestamps: true });
+const history = new Schema({ qr: { type: Schema.Types.ObjectId, ref: "QRCode", required: true }, employee: { type: Schema.Types.ObjectId, ref: "User" }, customer: { type: Schema.Types.ObjectId, ref: "User" }, action: { type: String, enum: ["GENERATED", "ASSIGNED", "ACTIVATED", "BLOCKED", "INACTIVATED"], required: true }, details: Schema.Types.Mixed }, { timestamps: true });
+export const User = models.User || mongoose.model("User", user);
+export const Restaurant = models.Restaurant || mongoose.model("Restaurant", restaurant);
+export const QRCode = models.QRCode || mongoose.model("QRCode", qr);
+export const QRActivationHistory = models.QRActivationHistory || mongoose.model("QRActivationHistory", history);

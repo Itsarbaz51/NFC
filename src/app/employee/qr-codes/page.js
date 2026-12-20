@@ -1,0 +1,10 @@
+"use client";
+import { useEffect, useState } from "react";
+
+export default function EmployeeQRCodesPage() {
+  const [codes, setCodes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => { fetch("/api/employee/qr").then((r) => r.json()).then((data) => setCodes((data.codes || []).slice(0, data.employee?.qrUsed || 0))).finally(() => setLoading(false)); }, []);
+  const colors = { ASSIGNED: "bg-amber-50 text-amber-700", ACTIVE: "bg-emerald-50 text-emerald-700", BLOCKED: "bg-red-50 text-red-700", INACTIVE: "bg-slate-100 text-slate-600" };
+  return <main className="min-h-screen bg-slate-100 p-6 text-slate-900"><div className="mx-auto max-w-6xl"><a href="/employee" className="text-sm font-bold text-indigo-600">← Employee overview</a><div className="mt-5 rounded-2xl bg-white p-6 ring-1 ring-slate-200"><p className="text-sm text-slate-500">Employee workspace</p><h1 className="text-3xl font-black">My QR codes</h1><p className="mt-1 text-sm text-slate-500">QR codes assigned by your super admin</p><div className="mt-6 overflow-auto"><table className="w-full min-w-[650px] text-left text-sm"><thead className="border-b text-xs uppercase text-slate-400"><tr><th className="py-3">Sr No.</th><th>Serial</th><th>Token</th><th>Status</th><th>Landing URL</th></tr></thead><tbody>{loading ? <tr><td colSpan="5" className="py-8 text-center text-slate-500">Loading QR codes...</td></tr> : codes.length ? codes.map((qr, index) => <tr key={qr._id} className="border-b last:border-0"><td className="py-4 font-bold">{index + 1}</td><td className="font-semibold">{qr.serial}</td><td className="text-slate-500">{qr.token}</td><td><span className={`rounded-full px-2 py-1 text-xs font-bold ${colors[qr.status] || "bg-emerald-50 text-emerald-700"}`}>{qr.status}</span></td><td><a href={`/q/${qr.token}`} target="_blank" className="font-bold text-indigo-600">Open</a></td></tr>) : <tr><td colSpan="5" className="py-10 text-center text-slate-500">No QR codes assigned yet.</td></tr>}</tbody></table></div></div></div></main>;
+}
