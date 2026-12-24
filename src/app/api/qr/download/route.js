@@ -24,15 +24,13 @@ function createPdf(codes, origin) {
         const landingUrl = `${origin}/q/${encodeURIComponent(code.token)}`;
         const qrDataUrl = await QRCode.toDataURL(landingUrl, { errorCorrectionLevel: "M", margin: 2, width: 260 });
         const image = Buffer.from(qrDataUrl.split(",")[1], "base64");
-        document.addPage({ size: "A4" });
-        document.fontSize(22).font("Helvetica-Bold").text("Tably QR Code", { align: "center" });
-        document.image(image, { fit: [260, 260], align: "center" });
-        document.moveDown(1);
-        document.fontSize(12).font("Helvetica-Bold").text(`Serial: ${code.serial}`, { align: "center" });
-        document.font("Helvetica").text(`Token: ${code.token}`, { align: "center" });
-        document.text(`Status: ${code.status}`, { align: "center" });
-        document.fillColor("#4f46e5").text(landingUrl, { align: "center", link: landingUrl, underline: true });
-        document.fillColor("#000000");
+        document.addPage({ size: "A4", margin: 0 });
+        document.save();
+        document.rect(0, 0, 595.28, 841.89).fill("#f8fafc");
+        document.roundedRect(92, 108, 411, 626, 28).fill("#ffffff");
+        document.restore();
+        document.image(image, 150, 285, { width: 295, height: 295 });
+        document.fillColor("#475569").fontSize(11).font("Helvetica").text("Point your phone camera at this QR code", 92, 650, { width: 411, align: "center" });
       }
       document.end();
     } catch (error) {
