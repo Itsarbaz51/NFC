@@ -40,28 +40,37 @@ function createPdf(codes, origin) {
 }
 
 export async function GET(request) {
-  const user = await requireRole("SUPER_ADMIN", "EMPLOYEE");
-  if (!user) return Response.json({ error: "Forbidden" }, { status: 403 });
-  const { searchParams, origin } = new URL(request.url);
-  const ids = [...new Set((searchParams.get("ids") || "").split(",").filter(Boolean))];
-  const query = ids.length ? { _id: { $in: ids } } : {};
+  try {
+    const user = await requireRole("SUPER_ADMIN", "EMPLOYEE");
+    if (!user) return Response.json({ error: "Forbidden" }, { status: 403 });
 
-  if (user.role === "EMPLOYEE") {
-    query.assignedTo = user._id;
-  } else {
-    const status = String(searchParams.get("status") || "ALL").toUpperCase();
-    const search = String(searchParams.get("search") || "").trim();
-    if (status !== "ALL") {
-      if (!allowedStatuses.has(status)) return Response.json({ error: "Invalid QR status" }, { status: 400 });
-      query.status = status;
+    const url = new URL(request.url);
+    const forwardedHost = request.headers.get("x-forwarded-host");
+    const forwardedProto = request.headers.get("x-forwarded-proto") || "https";
+    const origin = forwardedHost ? `${forwardedProto}://${forwardedHost.split(",")[0].trim()}` : url.origin;
+    const ids = [...new Set((url.searchParams.get("ids") || "").split(",").filter(Boolean))];
+    const query = ids.length ? { _id: { $in: ids } } : {};
+
+    if (user.role === "EMPLOYEE") {
+      query.assignedTo = user._id;
+    } else {
+      const status = String(url.searchParams.get("status") || "ALL").toUpperCase();
+      const search = String(url.searchParams.get("search") || "").trim();
+      if (status !== "ALL") {
+        if (!allowedStatuses.has(status)) return Response.json({ error: "Invalid QR status" }, { status: 400 });
+        query.status = status;
+      }
+      if (search) query.$or = [{ token: { $regex: search, $options: "i" } }, { serial: { $regex: search, $options: "i" } }];
     }
-    if (search) query.$or = [{ token: { $regex: search, $options: "i" } }, { serial: { $regex: search, $options: "i" } }];
-  }
 
-  await connectDB();
-  const codes = await QRCodeModel.find(query).sort({ createdAt: 1 }).limit(getLimit(searchParams.get("limit"))).select("token serial status").lean();
-  if (!codes.length) return Response.json({ error: "No QR codes found for download" }, { status: 404 });
-  const pdf = await createPdf(codes, origin);
-  const suffix = codes.length === 1 ? codes[0].serial : `${codes.length}-qrs`;
-  return new Response(pdf, { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${suffix}.pdf"`, "Cache-Control": "private, no-store" } });
+    await connectDB();
+    const codes = await QRCodeModel.find(query).sort({ createdAt: 1 }).limit(getLimit(url.searchParams.get("limit"))).select("token serial status").lean();
+    if (!codes.length) return Response.json({ error: "No QR codes found for download" }, { status: 404 });
+    const pdf = await createPdf(codes, origin);
+    const suffix = String(codes.length === 1 ? codes[0].serial : `${codes.length}-qrs`).replace(/[^a-zA-Z0-9._-]/g, "-");
+    return new Response(pdf, { headers: { "Content-Type": "application/pdf", "Content-Length": String(pdf.length), "Content-Disposition": `attachment; filename="${suffix}.pdf"`, "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    console.error("QR download failed:", error);
+    return Response.json({ error: "Unable to generate QR PDF" }, { status: 500 });
+  }
 }
