@@ -15,10 +15,10 @@ export async function POST(req) {
   if ((employee.qrUsed || 0) + qrIds.length > (employee.qrLimit || 0)) {
     return Response.json({ error: `Only ${(employee.qrLimit || 0) - (employee.qrUsed || 0)} QR slots available` }, { status: 409 });
   }
-  const available = await QRCode.find({ _id: { $in: qrIds }, status: "AVAILABLE" }).select("_id");
+  const available = await QRCode.find({ _id: { $in: qrIds }, status: { $in: ["INACTIVE", "AVAILABLE"] } }).select("_id");
   if (available.length !== qrIds.length) return Response.json({ error: "One or more QR codes are not available" }, { status: 409 });
   const assignedAt = new Date();
-  await QRCode.updateMany({ _id: { $in: qrIds }, status: "AVAILABLE" }, { $set: { status: "ASSIGNED", assignedTo: employee._id, assignedAt } });
+  await QRCode.updateMany({ _id: { $in: qrIds }, status: { $in: ["INACTIVE", "AVAILABLE"] } }, { $set: { status: "ASSIGNED", assignedTo: employee._id, assignedAt } });
   await User.updateOne({ _id: employee._id }, { $inc: { qrUsed: qrIds.length } });
   await QRActivationHistory.insertMany(qrIds.map((qr) => ({ qr, employee: employee._id, action: "ASSIGNED", details: { by: admin._id } })));
   return Response.json({ count: qrIds.length, employee: { id: employee._id, name: employee.name } });

@@ -63,7 +63,7 @@ export default function EmployeesPage() {
                             : [];
 
             setEmployees(employeeList);
-            setCodes(qrList.filter((qr) => qr.status === "AVAILABLE"));
+            setCodes(qrList.filter((qr) => ["INACTIVE", "AVAILABLE"].includes(qr.status)));
         } catch (error) {
             console.error("Dashboard loading error:", error);
             setEmployees([]);
@@ -301,7 +301,7 @@ export default function EmployeesPage() {
                                 </p>
                             ) : codes.length === 0 ? (
                                 <p className="mt-4 text-sm text-slate-500">
-                                    No AVAILABLE QR codes. Generate them from the dashboard.
+                                No inactive QR codes. Generate them from the dashboard.
                                 </p>
                             ) : (
                                 codes.map((qr) => (
