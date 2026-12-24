@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
@@ -22,6 +23,7 @@ try {
     const users = mongoose.connection.collection("users");
 
     const passwordHash = await bcrypt.hash(password, 12);
+    const now = new Date();
 
     await users.updateOne(
         { email },
@@ -29,18 +31,15 @@ try {
             $set: {
                 role: "SUPER_ADMIN",
                 active: true,
-                updatedAt: new Date(),
+                updatedAt: now,
             },
             $setOnInsert: {
                 name: "Tably Super Admin",
                 email,
                 passwordHash,
-                role: "SUPER_ADMIN",
-                active: true,
                 qrLimit: 0,
                 qrUsed: 0,
-                createdAt: new Date(),
-                updatedAt: new Date(),
+                createdAt: now,
             },
         },
         { upsert: true }
