@@ -19,7 +19,7 @@ const socialStyles = {
   Instagram: "border-pink-100 bg-pink-50 text-pink-700",
   WhatsApp: "border-emerald-100 bg-emerald-50 text-emerald-700",
   Website: "border-sky-100 bg-sky-50 text-sky-700",
-  TikTok: "border-slate-200 bg-slate-950 text-white",
+  TikTok: "border-violet-100 bg-violet-50 text-slate-950",
   Menu: "border-orange-100 bg-orange-50 text-orange-700",
   Gym: "border-emerald-100 bg-emerald-50 text-emerald-700",
   YouTube: "border-red-100 bg-red-50 text-red-700",
@@ -226,7 +226,7 @@ export default function PublicQrPage({ params }) {
                     target="_blank"
                     rel="noreferrer"
                     aria-label={link.title}
-                    className={`flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-sm ring-1 ring-black/5 transition hover:-translate-y-1 hover:shadow-md ${socialStyles[iconName] || socialStyles.Other}`}
+                    className="flex h-11 w-11 items-center justify-center rounded-full transition hover:-translate-y-1 shadow-md"
                   >
                     <SocialIcon name={iconName} image={link.customIcon} />
                   </a>
