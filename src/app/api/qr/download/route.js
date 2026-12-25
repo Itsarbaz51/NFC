@@ -4,12 +4,15 @@ import { connectDB } from "@/lib/db";
 import { QRCode as QRCodeModel } from "@/lib/models";
 import { requireRole } from "@/lib/auth";
 
+// Bulk QR generation uses Node-only PDFKit APIs and may take longer than the default limit.
+export const maxDuration = 60;
+
 const allowedStatuses = new Set(["AVAILABLE", "ASSIGNED", "ACTIVE", "INACTIVE", "BLOCKED"]);
 
 function getLimit(value) {
-  if (String(value).toUpperCase() === "ALL") return 500;
+  if (String(value).toUpperCase() === "ALL") return 100;
   const limit = Number(value);
-  return Number.isInteger(limit) && limit > 0 ? Math.min(limit, 500) : 20;
+  return Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : 20;
 }
 
 function createPdf(codes, origin) {
@@ -20,10 +23,12 @@ function createPdf(codes, origin) {
     document.on("end", () => resolve(Buffer.concat(chunks)));
     document.on("error", reject);
     try {
-      for (const code of codes) {
+      const qrImages = await Promise.all(codes.map(async (code) => {
         const landingUrl = `${origin}/q/${encodeURIComponent(code.token)}`;
         const qrDataUrl = await QRCode.toDataURL(landingUrl, { errorCorrectionLevel: "M", margin: 2, width: 260 });
-        const image = Buffer.from(qrDataUrl.split(",")[1], "base64");
+        return Buffer.from(qrDataUrl.split(",")[1], "base64");
+      }));
+      for (const image of qrImages) {
         document.addPage({ size: "A4", margin: 0 });
         document.save();
         document.rect(0, 0, 595.28, 841.89).fill("#f8fafc");
@@ -68,7 +73,7 @@ export async function GET(request) {
     if (!codes.length) return Response.json({ error: "No QR codes found for download" }, { status: 404 });
     const pdf = await createPdf(codes, origin);
     const suffix = String(codes.length === 1 ? codes[0].serial : `${codes.length}-qrs`).replace(/[^a-zA-Z0-9._-]/g, "-");
-    return new Response(pdf, { headers: { "Content-Type": "application/pdf", "Content-Length": String(pdf.length), "Content-Disposition": `attachment; filename="${suffix}.pdf"`, "Cache-Control": "private, no-store" } });
+    return new Response(new Uint8Array(pdf), { headers: { "Content-Type": "application/pdf", "Content-Length": String(pdf.length), "Content-Disposition": `attachment; filename="${suffix}.pdf"`, "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("QR download failed:", error);
     return Response.json({ error: "Unable to generate QR PDF" }, { status: 500 });
