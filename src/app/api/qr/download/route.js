@@ -15,33 +15,33 @@ function getLimit(value) {
   return Number.isInteger(limit) && limit > 0 ? Math.min(limit, 100) : 20;
 }
 
-function createPdf(codes, origin) {
-  return new Promise(async (resolve, reject) => {
-    const document = new PDFDocument({ autoFirstPage: false, margin: 36 });
-    const chunks = [];
+async function createPdf(codes, origin) {
+  const document = new PDFDocument({ autoFirstPage: false, margin: 36 });
+  const chunks = [];
+  const finished = new Promise((resolve, reject) => {
     document.on("data", (chunk) => chunks.push(chunk));
-    document.on("end", () => resolve(Buffer.concat(chunks)));
-    document.on("error", reject);
-    try {
-      const qrImages = await Promise.all(codes.map(async (code) => {
-        const landingUrl = `${origin}/q/${encodeURIComponent(code.token)}`;
-        const qrDataUrl = await QRCode.toDataURL(landingUrl, { errorCorrectionLevel: "M", margin: 2, width: 260 });
-        return Buffer.from(qrDataUrl.split(",")[1], "base64");
-      }));
-      for (const image of qrImages) {
-        document.addPage({ size: "A4", margin: 0 });
-        document.save();
-        document.rect(0, 0, 595.28, 841.89).fill("#f8fafc");
-        document.roundedRect(92, 108, 411, 626, 28).fill("#ffffff");
-        document.restore();
-        document.image(image, 150, 285, { width: 295, height: 295 });
-        document.fillColor("#475569").fontSize(11).font("Helvetica").text("Point your phone camera at this QR code", 92, 650, { width: 411, align: "center" });
-      }
-      document.end();
-    } catch (error) {
-      reject(error);
-    }
+    document.once("end", () => resolve(Buffer.concat(chunks)));
+    document.once("error", reject);
   });
+
+  const qrImages = await Promise.all(codes.map(async (code) => {
+    const landingUrl = `${origin}/q/${encodeURIComponent(code.token)}`;
+    const qrData = await QRCode.toBuffer(landingUrl, { errorCorrectionLevel: "M", margin: 2, width: 260 });
+    return qrData;
+  }));
+
+  for (const image of qrImages) {
+    document.addPage({ size: "A4", margin: 0 });
+    document.save();
+    document.rect(0, 0, 595.28, 841.89).fill("#f8fafc");
+    document.roundedRect(92, 108, 411, 626, 28).fill("#ffffff");
+    document.restore();
+    document.image(image, 150, 285, { width: 295, height: 295 });
+    document.fillColor("#475569").fontSize(11).font("Helvetica").text("Point your phone camera at this QR code", 92, 650, { width: 411, align: "center" });
+  }
+
+  document.end();
+  return finished;
 }
 
 export async function GET(request) {

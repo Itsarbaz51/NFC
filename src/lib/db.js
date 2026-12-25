@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
-import dns from "node:dns";
 
-const cached = globalThis.mongoose || { connection: null, promise: null, indexesReady: false };
+const cached = globalThis.mongoose || { connection: null, promise: null };
 globalThis.mongoose = cached;
 
 export async function connectDB() {
@@ -9,9 +8,6 @@ export async function connectDB() {
 
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is not configured");
-
-  // Keep the local workaround, but let Vercel use its native DNS resolver for SRV records.
-  if (process.env.NODE_ENV !== "production") dns.setServers(["8.8.8.8", "8.8.4.4"]);
 
   try {
     if (!cached.promise) {
@@ -33,10 +29,6 @@ export async function connectDB() {
       })();
     }
     cached.connection = await cached.promise;
-    if (!cached.indexesReady) {
-      await cached.connection.connection.db.collection("qrcodes").createIndex({ createdAt: -1 });
-      cached.indexesReady = true;
-    }
     return cached.connection;
   } catch (error) {
     cached.promise = null;
