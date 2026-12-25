@@ -1,4 +1,5 @@
-import PDFDocument from "pdfkit";
+import PDFDocument, { registerStdFonts } from "pdfkit";
+import Helvetica from "pdfkit/standard-fonts/Helvetica";
 import QRCode from "qrcode";
 import { connectDB } from "@/lib/db";
 import { QRCode as QRCodeModel } from "@/lib/models";
@@ -6,6 +7,9 @@ import { requireRole } from "@/lib/auth";
 
 // Bulk QR generation uses Node-only PDFKit APIs and may take longer than the default limit.
 export const maxDuration = 60;
+
+// Next.js bundles route handlers, so pdfkit cannot resolve its standard font files at runtime.
+registerStdFonts(Helvetica);
 
 const allowedStatuses = new Set(["AVAILABLE", "ASSIGNED", "ACTIVE", "INACTIVE", "BLOCKED"]);
 
