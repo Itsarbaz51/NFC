@@ -1,6 +1,6 @@
 export async function POST(req) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return Response.json({ error: "GEMINI_API_KEY is not configured" }, { status: 503 });
+  if (!apiKey) return Response.json({ error: "AI KEY is not configured" }, { status: 503 });
   const body = await req.json();
   const businessName = String(body.businessName || "the business").slice(0, 120);
   const category = String(body.category || "business").slice(0, 80);
@@ -14,8 +14,8 @@ export async function POST(req) {
   });
   if (!response.ok) {
     const details = await response.text();
-    console.error("Gemini review generation failed", response.status, details);
-    return Response.json({ error: `Gemini API error (${response.status})` }, { status: 502 });
+    console.error("AI review generation failed", response.status, details);
+    return Response.json({ error: `AI API error (${response.status})` }, { status: 502 });
   }
   const result = await response.json();
   try {

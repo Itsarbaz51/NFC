@@ -299,7 +299,7 @@ export default function PublicQrPage({ params }) {
                 </p>
                 <textarea
                   value={reviewDraft}
-                  placeholder="Gemini AI is generating a review suggestion..."
+                  placeholder="generating a review suggestion..."
                   onChange={(event) => setReviewText(event.target.value)}
                   rows={4}
                   className="mt-4 w-full resize-none rounded-xl border border-amber-200 bg-white p-3 text-sm text-slate-800 outline-none ring-amber-400 focus:ring-2"
