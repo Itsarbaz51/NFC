@@ -141,7 +141,7 @@ export default function PublicQrPage({ params }) {
     if (!data?.businessName) return;
     const googleLink = (data.socialLinks || []).find((link) => getSocialIconName(link) === "Google");
     if (!googleLink) return;
-    fetch("/api/review/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ businessName: data.businessName, category: data.category, location: data.location }) })
+    fetch("/api/review/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ businessName: data.businessName, category: data.category, location: data.location, refresh: crypto.randomUUID() }) })
       .then((response) => response.ok ? response.json() : null)
       .then((result) => { if (result?.suggestions?.length) setAiSuggestions(result.suggestions); });
   }, [data]);
@@ -212,16 +212,7 @@ export default function PublicQrPage({ params }) {
 
   const links = data.socialLinks || [];
   const googleLink = links.find((link) => getSocialIconName(link) === "Google");
-  const category = String(data.category || "business").toLowerCase();
-  const locationText = data.location ? ` in ${data.location}` : "";
-  const suggestions = category.includes("restaurant") || category.includes("cafe") || category.includes("food")
-    ? [`Had a wonderful experience at ${data.businessName}${locationText}. The food was delicious, the service was friendly, and the atmosphere was lovely.`, `Great food and welcoming service at ${data.businessName}${locationText}. I would happily recommend this place.`]
-    : category.includes("cloth") || category.includes("fashion") || category.includes("boutique")
-      ? [`Shopping at ${data.businessName}${locationText} was a great experience. The collection was stylish and the staff was helpful.`, `Excellent quality and friendly service at ${data.businessName}${locationText}. I found exactly what I was looking for.`]
-      : category.includes("salon") || category.includes("beauty") || category.includes("spa")
-        ? [`I had a relaxing experience at ${data.businessName}${locationText}. The service was professional and the staff was very welcoming.`, `Very happy with the service at ${data.businessName}${locationText}. Clean, friendly, and highly recommended.`]
-        : [`I had a great experience at ${data.businessName}${locationText}. The service was friendly and professional, and I would happily recommend it to others.`, `Excellent service at ${data.businessName}${locationText}. The team was helpful and welcoming. I would definitely visit again.`];
-  const reviewDraft = reviewText || aiSuggestions[0] || suggestions[0];
+  const reviewDraft = reviewText || aiSuggestions[0] || "";
 
   async function copyReview() {
     try {
@@ -288,13 +279,14 @@ export default function PublicQrPage({ params }) {
                   Edit this suggestion if needed, copy it, then open Google to post it yourself.
                 </p>
                 <textarea
-                  value={reviewText || aiSuggestions[0] || reviewDraft}
+                  value={reviewDraft}
+                  placeholder="Gemini AI is generating a review suggestion..."
                   onChange={(event) => setReviewText(event.target.value)}
                   rows={4}
                   className="mt-4 w-full resize-none rounded-xl border border-amber-200 bg-white p-3 text-sm text-slate-800 outline-none ring-amber-400 focus:ring-2"
                   aria-label="Suggested Google review"
                 />
-                <p className="mt-2 text-xs font-semibold text-slate-500">Other suggestion: {aiSuggestions[1] || suggestions[1]}</p>
+                {aiSuggestions[1] && <p className="mt-2 text-xs font-semibold text-slate-500">Other AI suggestion: {aiSuggestions[1]}</p>}
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <button
                     type="button"

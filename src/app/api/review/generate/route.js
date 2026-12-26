@@ -5,7 +5,8 @@ export async function POST(req) {
   const businessName = String(body.businessName || "the business").slice(0, 120);
   const category = String(body.category || "business").slice(0, 80);
   const location = String(body.location || "").slice(0, 120);
-  const prompt = `Write exactly 3 short, natural Google review suggestions for ${businessName}, a ${category}${location ? ` located in ${location}` : ""}. Mention only general positive experience, service, product quality, or atmosphere. Do not invent specific facts, prices, staff names, or claims. Return only a JSON array of 3 strings.`;
+  const refresh = String(body.refresh || Date.now());
+  const prompt = `Create exactly 3 fresh, different, natural Google review suggestions for ${businessName}, a ${category}${location ? ` located in ${location}` : ""}. Use the business name, location, and category to make the context relevant. Do not use generic templates, repeat common wording, or invent specific facts, prices, staff names, or claims. Each suggestion should sound like a real customer and be 1-2 sentences. Variation token: ${refresh}. Return only a JSON array of 3 strings.`;
   const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent", {
     method: "POST",
     headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
