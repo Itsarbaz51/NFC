@@ -107,6 +107,7 @@ export default function PublicQrPage({ params }) {
   const [reviewText, setReviewText] = useState("");
   const [copied, setCopied] = useState(false);
   const [aiSuggestions, setAiSuggestions] = useState([]);
+  const [aiError, setAiError] = useState("");
 
   useEffect(() => {
     Promise.resolve(params)
@@ -142,8 +143,9 @@ export default function PublicQrPage({ params }) {
     const googleLink = (data.socialLinks || []).find((link) => getSocialIconName(link) === "Google");
     if (!googleLink) return;
     fetch("/api/review/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ businessName: data.businessName, category: data.category, location: data.location, refresh: crypto.randomUUID() }) })
-      .then((response) => response.ok ? response.json() : null)
-      .then((result) => { if (result?.suggestions?.length) setAiSuggestions(result.suggestions); });
+      .then(async (response) => ({ ok: response.ok, body: await response.json() }))
+      .then(({ ok, body }) => { if (ok && body.suggestions?.length) setAiSuggestions(body.suggestions); else setAiError(body.error || "AI review generate nahi kar saka"); })
+      .catch(() => setAiError("AI service se connection nahi ho saka"));
   }, [data]);
 
   if (!data && !error)
@@ -286,6 +288,7 @@ export default function PublicQrPage({ params }) {
                   className="mt-4 w-full resize-none rounded-xl border border-amber-200 bg-white p-3 text-sm text-slate-800 outline-none ring-amber-400 focus:ring-2"
                   aria-label="Suggested Google review"
                 />
+                {aiError && <p className="mt-2 text-sm font-semibold text-red-600">{aiError}. `.env` me valid GEMINI_API_KEY check karein.</p>}
                 {aiSuggestions[1] && <p className="mt-2 text-xs font-semibold text-slate-500">Other AI suggestion: {aiSuggestions[1]}</p>}
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <button
