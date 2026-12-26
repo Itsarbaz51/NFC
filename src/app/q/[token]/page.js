@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Dumbbell,
   ExternalLink,
@@ -103,6 +104,9 @@ function getInitials(name) {
 export default function PublicQrPage({ params }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [reviewText, setReviewText] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [aiSuggestions, setAiSuggestions] = useState([]);
 
   useEffect(() => {
     Promise.resolve(params)
@@ -132,6 +136,15 @@ export default function PublicQrPage({ params }) {
       })
       .catch((reason) => setError(reason.message));
   }, [params]);
+
+  useEffect(() => {
+    if (!data?.businessName) return;
+    const googleLink = (data.socialLinks || []).find((link) => getSocialIconName(link) === "Google");
+    if (!googleLink) return;
+    fetch("/api/review/generate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ businessName: data.businessName, category: data.category, location: data.location }) })
+      .then((response) => response.ok ? response.json() : null)
+      .then((result) => { if (result?.suggestions?.length) setAiSuggestions(result.suggestions); });
+  }, [data]);
 
   if (!data && !error)
     return (
@@ -187,17 +200,45 @@ export default function PublicQrPage({ params }) {
               )}
             </div>
           )}
-          <a
+          <Link
             href="/"
             className="mt-6 inline-block rounded-xl border border-indigo-200 px-4 py-3 font-bold text-indigo-700"
           >
             Go to login
-          </a>
+          </Link>
         </div>
       </main>
     );
 
   const links = data.socialLinks || [];
+  const googleLink = links.find((link) => getSocialIconName(link) === "Google");
+  const category = String(data.category || "business").toLowerCase();
+  const locationText = data.location ? ` in ${data.location}` : "";
+  const suggestions = category.includes("restaurant") || category.includes("cafe") || category.includes("food")
+    ? [`Had a wonderful experience at ${data.businessName}${locationText}. The food was delicious, the service was friendly, and the atmosphere was lovely.`, `Great food and welcoming service at ${data.businessName}${locationText}. I would happily recommend this place.`]
+    : category.includes("cloth") || category.includes("fashion") || category.includes("boutique")
+      ? [`Shopping at ${data.businessName}${locationText} was a great experience. The collection was stylish and the staff was helpful.`, `Excellent quality and friendly service at ${data.businessName}${locationText}. I found exactly what I was looking for.`]
+      : category.includes("salon") || category.includes("beauty") || category.includes("spa")
+        ? [`I had a relaxing experience at ${data.businessName}${locationText}. The service was professional and the staff was very welcoming.`, `Very happy with the service at ${data.businessName}${locationText}. Clean, friendly, and highly recommended.`]
+        : [`I had a great experience at ${data.businessName}${locationText}. The service was friendly and professional, and I would happily recommend it to others.`, `Excellent service at ${data.businessName}${locationText}. The team was helpful and welcoming. I would definitely visit again.`];
+  const reviewDraft = reviewText || aiSuggestions[0] || suggestions[0];
+
+  async function copyReview() {
+    try {
+      await navigator.clipboard.writeText(reviewDraft);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2200);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  function openGoogleReview() {
+    const value = googleLink?.value?.trim();
+    if (!value) return;
+    window.open(/^https?:\/\//i.test(value) ? value : `https://${value}`, "_blank", "noopener,noreferrer");
+  }
+
   return (
     <main className="min-h-screen bg-[#f4f0e8] px-4 py-8 text-slate-900 sm:px-6">
       <div className="mx-auto max-w-xl">
@@ -235,6 +276,43 @@ export default function PublicQrPage({ params }) {
             </div>
           </header>
           <div className="space-y-4 px-5 py-6 sm:px-8">
+            {googleLink && (
+              <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 shadow-sm">
+                <p className="text-xs font-black uppercase tracking-[0.18em] text-amber-700">
+                  Share your experience
+                </p>
+                <h2 className="mt-1 text-xl font-black text-slate-950">
+                  Leave us a Google review
+                </h2>
+                <p className="mt-2 text-sm text-slate-600">
+                  Edit this suggestion if needed, copy it, then open Google to post it yourself.
+                </p>
+                <textarea
+                  value={reviewText || aiSuggestions[0] || reviewDraft}
+                  onChange={(event) => setReviewText(event.target.value)}
+                  rows={4}
+                  className="mt-4 w-full resize-none rounded-xl border border-amber-200 bg-white p-3 text-sm text-slate-800 outline-none ring-amber-400 focus:ring-2"
+                  aria-label="Suggested Google review"
+                />
+                <p className="mt-2 text-xs font-semibold text-slate-500">Other suggestion: {aiSuggestions[1] || suggestions[1]}</p>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={copyReview}
+                    className="rounded-xl border border-amber-300 bg-white px-4 py-3 text-sm font-bold text-amber-800 transition hover:bg-amber-100"
+                  >
+                    {copied ? "Copied!" : "Copy review"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openGoogleReview}
+                    className="flex-1 rounded-xl bg-amber-500 px-4 py-3 text-sm font-black text-white shadow-sm transition hover:bg-amber-600"
+                  >
+                    Open Google Review
+                  </button>
+                </div>
+              </section>
+            )}
             {data.phone && (
               <a
                 href={`tel:${data.phone}`}

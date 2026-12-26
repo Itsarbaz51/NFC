@@ -72,6 +72,8 @@ export default function ActivatePage() {
   const [msgType, setMsgType] = useState("success");
   const [form, setForm] = useState({
     businessName: "",
+    category: "business",
+    location: "",
     contactPerson: "",
     phone: "",
     loginEmail: "",
@@ -121,6 +123,8 @@ export default function ActivatePage() {
     setMsgType("success");
     setForm({
       businessName: restaurant.businessName || "",
+      category: restaurant.category || "business",
+      location: restaurant.location || "",
       contactPerson: restaurant.contactPerson || "",
       phone: restaurant.phone || "",
       loginEmail: restaurant.loginEmail || "",
@@ -276,6 +280,8 @@ export default function ActivatePage() {
                       "Blue Lagoon Bistro",
                     ],
                     ["contactPerson", "Owner / Contact Person", "David Miller"],
+                    ["category", "Business Type", "Restaurant / Cafe / Clothing shop"],
+                    ["location", "Location (Optional)", "Connaught Place, Delhi"],
                     ["phone", "Phone Number (Optional)", "+1 555 456 7890"],
                     ["loginEmail", "Login Email", "owner@example.com"],
                   ].map(([key, label, placeholder]) => (
