@@ -226,10 +226,27 @@ export default function PublicQrPage({ params }) {
     }
   }
 
-  function openGoogleReview() {
-    const value = googleLink?.value?.trim();
-    if (!value) return;
-    window.open(/^https?:\/\//i.test(value) ? value : `https://${value}`, "_blank", "noopener,noreferrer");
+  async function generateNewReview() {
+    setReviewText("");
+    setAiSuggestions([]);
+    setAiError("");
+    try {
+      const response = await fetch("/api/review/generate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          businessName: data.businessName,
+          category: data.category,
+          location: data.location,
+          refresh: crypto.randomUUID(),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.suggestions?.length) throw new Error(result.error || "AI review generate nahi kar saka");
+      setAiSuggestions(result.suggestions);
+    } catch (reason) {
+      setAiError(reason.message);
+    }
   }
 
   return (
@@ -278,7 +295,7 @@ export default function PublicQrPage({ params }) {
                   Leave us a Google review
                 </h2>
                 <p className="mt-2 text-sm text-slate-600">
-                  Edit this suggestion if needed, copy it, then open Google to post it yourself.
+                  Edit this suggestion if needed, then copy it to post wherever you want.
                 </p>
                 <textarea
                   value={reviewDraft}
@@ -300,10 +317,10 @@ export default function PublicQrPage({ params }) {
                   </button>
                   <button
                     type="button"
-                    onClick={openGoogleReview}
+                    onClick={generateNewReview}
                     className="flex-1 rounded-xl bg-amber-500 px-4 py-3 text-sm font-black text-white shadow-sm transition hover:bg-amber-600"
                   >
-                    Open Google Review
+                    Generate New Review
                   </button>
                 </div>
               </section>
